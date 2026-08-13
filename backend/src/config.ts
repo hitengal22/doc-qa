@@ -21,4 +21,8 @@ export const config = {
     endpoint: process.env.S3_ENDPOINT?.trim() || undefined,
     forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
   },
+  rabbitmq: {
+    url: required("RABBITMQ_URL"),
+    queue: required("RABBITMQ_QUEUE"),
+  }
 } as const;

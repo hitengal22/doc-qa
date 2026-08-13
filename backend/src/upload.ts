@@ -6,6 +6,7 @@ import type { Request, Response } from "express";
 import mime from "mime-types";
 import { config } from "./config.js";
 import { s3 } from "./s3.js";
+import ampq from "amqplib";
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 const MAX_FILES = 10;
@@ -41,6 +42,15 @@ function extensionOf(filename: string): string {
   return dot === -1 ? "" : filename.slice(dot + 1).toLowerCase();
 }
 
+function connectToRabbitMQ() {
+  return ampq.connect(config.rabbitmq.url);
+}
+
+function sendToRabbitMQ(channel: ampq.Channel, queue: string, message: object) {
+  const msgBuffer = Buffer.from(JSON.stringify(message));
+  channel.sendToQueue(queue, msgBuffer, { persistent: true });
+  channel.close();
+}
 
 async function storeFile(
   part: Readable,
@@ -67,10 +77,10 @@ async function storeFile(
     reject(`Unsupported file type ".${extension}"`);
     return;
   }
-
+  const documentId = randomUUID();
   const contentType =
     clientMimeType || mime.lookup(filename) || DEFAULT_CONTENT_TYPE;
-  const key = `${config.s3.prefix}/${randomUUID()}-${filename}`;
+  const key = `${config.s3.prefix}/${documentId}-${filename}`;
 
   const body = new PassThrough();
   let bytes = 0;
@@ -98,6 +108,18 @@ async function storeFile(
         Metadata: { "original-filename": filename },
       },
     }).done();
+
+    const connection = await connectToRabbitMQ();
+    const channel = await connection.createChannel();
+    const queue = config.rabbitmq.queue;
+    const queuePayload = {
+      documentId,
+      storageUrl: `s3://${config.s3.bucket}/${key}`,
+      fileType: extension,
+      filename,
+    }
+
+    sendToRabbitMQ(channel, queue, queuePayload);
 
     uploaded.push({
       filename,
