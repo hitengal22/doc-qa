@@ -1,0 +1,18 @@
+# Parsing
+PyMuPDF>=1.24          # pdf
+python-docx>=1.1       # docx
+python-pptx>=0.6       # pptx
+openpyxl>=3.1          # xlsx
+pytesseract>=0.3       # image / scanned-pdf OCR (needs system `tesseract`)
+Pillow>=10.0
+# Chunking
+tiktoken>=0.7          # token-accurate budgeting
+# Embeddings (pick per backend)
+openai>=1.40           # EMBEDDING_BACKEND=api
+sentence-transformers>=3.0  # EMBEDDING_BACKEND=local (needs torch + GPU for speed)
+# Worker
+pika>=1.3              # RabbitMQ
+boto3>=1.34            # S3 download
+# DB (single-user pgvector store)
+psycopg[binary]>=3.1
+pgvector>=0.3
