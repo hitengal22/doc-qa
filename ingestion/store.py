@@ -1,20 +1,3 @@
-"""
-store.py
---------
-Postgres + pgvector persistence for a SINGLE-USER POC.
-
-What single-user changes vs the multi-tenant design:
-  - No users table, no notebook_id / user_id columns, no tenant filter on
-    retrieval. A "document" is the only owning entity; chunks belong to a
-    document, full stop.
-  - Retrieval later just searches all chunks (optionally filtered to a set of
-    document_ids the UI has selected) -- no isolation boundary to enforce.
-
-Two tables only:
-  documents : one row per uploaded file, carries the processing status.
-  chunks    : the embedded chunks, FK -> documents, with an HNSW vector index.
-"""
-
 from __future__ import annotations
 
 import json
