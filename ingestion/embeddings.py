@@ -9,6 +9,7 @@ load_dotenv()
 class Embedder(Protocol):
     dim: int
     def embed(self, texts: list[str]) -> list[list[float]]: ...
+    def embed_query(self, text: str) -> list[float]: ...
 
 
 class APIEmbedder:
@@ -29,6 +30,9 @@ class APIEmbedder:
             ordered = sorted(resp.data, key=lambda d: d.index)
             out.extend(d.embedding for d in ordered)
         return out
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed([text])[0]
 
 def get_embedder() -> Embedder:
     return APIEmbedder(os.getenv("EMBEDDING_MODEL", "text-embedding-3-small"))
